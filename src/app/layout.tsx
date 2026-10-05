@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Jost } from "next/font/google";
 import { SmoothScroll } from "@/components/providers/smooth-scroll";
 import "./globals.css";
 
@@ -9,24 +9,27 @@ const geistSans = Geist({
   subsets: ["latin", "latin-ext"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+// Geometric face close to the logo's MIRΛS lettering
+const jost = Jost({
+  variable: "--font-jost",
   subsets: ["latin", "latin-ext"],
 });
 
 export const metadata: Metadata = {
-  title: "Fomiras",
-  description: "",
+  title: "Miras Form Mobilya | Tasarım, Üretim, Restorasyon",
+  description:
+    "Yatak odası, mutfak, ofis ve tüm ev mobilyalarını ölçünüze göre tasarlıyor, kendi atölyemizde üretiyor ve monte ediyoruz. Tamir, restorasyon, söküm ve montaj hizmetleri.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="tr"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${jost.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         <SmoothScroll>{children}</SmoothScroll>
+        <div className="grain" aria-hidden />
       </body>
     </html>
   );
