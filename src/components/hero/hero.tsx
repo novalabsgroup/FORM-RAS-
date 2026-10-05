@@ -14,7 +14,39 @@ import { ButtonLink } from "@/components/ui/button";
 import { ctaLabel } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-const ChairScene = dynamic(() => import("./chair-scene"), { ssr: false });
+const RoomScene = dynamic(() => import("./room-scene"), { ssr: false });
+
+// Which room is on stage; the switch happens mid-scroll (see room-scene timeline)
+function RoomIndicator({ progress }: { progress: MotionValue<number> }) {
+  const bedroom = useTransform(progress, [0.36, 0.48], [1, 0.35]);
+  const kitchen = useTransform(progress, [0.48, 0.6], [0.35, 1]);
+  const bar = useTransform(progress, [0, 1], [0, 1]);
+  return (
+    <div
+      className="absolute bottom-8 left-5 flex items-center gap-5 md:left-10"
+      aria-hidden
+    >
+      <motion.span
+        style={{ opacity: bedroom }}
+        className="font-display text-ink text-sm tracking-[0.2em]"
+      >
+        YATAK ODASI
+      </motion.span>
+      <span className="bg-line relative h-px w-16">
+        <motion.span
+          style={{ scaleX: bar }}
+          className="bg-walnut absolute inset-0 origin-left"
+        />
+      </span>
+      <motion.span
+        style={{ opacity: kitchen }}
+        className="font-display text-ink text-sm tracking-[0.2em]"
+      >
+        MUTFAK
+      </motion.span>
+    </div>
+  );
+}
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -94,10 +126,10 @@ export function Hero() {
   return (
     <section
       ref={ref}
-      className={cn("relative", reduced ? "h-svh" : "h-[340vh]")}
+      className={cn("relative", reduced ? "h-svh" : "h-[420vh]")}
     >
       <div className="sticky top-0 h-svh overflow-hidden">
-        {/* Warm light pool behind the chair */}
+        {/* Warm light pool behind the room */}
         <div
           aria-hidden
           className="absolute top-[30%] left-1/2 size-[90vmin] -translate-x-1/2 rounded-full opacity-70 blur-3xl lg:left-[70%]"
@@ -113,7 +145,7 @@ export function Hero() {
             ready ? "opacity-100" : "opacity-0",
           )}
         >
-          <ChairScene
+          <RoomScene
             progress={scrollYProgress}
             reduced={reduced}
             active={inView}
@@ -164,20 +196,22 @@ export function Hero() {
               <>
                 <Phase
                   progress={scrollYProgress}
-                  range={[0.18, 0.28, 0.46, 0.54]}
-                  title="Her parça ayrı ayrı işlenir."
-                  body="Ayaktan oturağa kadar her parçayı atölyemizde kesiyor, zımparalıyor ve cilalıyoruz."
+                  range={[0.15, 0.22, 0.3, 0.38]}
+                  title="Yatak odası, duvardan duvara."
+                  body="Gömme gardırop, karyola ve komodin. Hepsi aynı malzeme ve aynı dille, odanıza göre çizilir."
                 />
                 <Phase
                   progress={scrollYProgress}
-                  range={[0.6, 0.7, 0.99, 1]}
-                  title="Sonra evinizde birleşir."
-                  body="Taşıma ve montajı ekibimiz üstlenir. Siz sadece mobilyanın yerini seçersiniz."
+                  range={[0.6, 0.68, 0.99, 1]}
+                  title="Mutfak, her santimiyle sizin."
+                  body="Ada, kiler ve alt ve üst dolaplar. Alanınıza göre tasarlanır, atölyemizde üretilir."
                 />
               </>
             )}
           </div>
         </div>
+
+        {!reduced && <RoomIndicator progress={scrollYProgress} />}
       </div>
     </section>
   );

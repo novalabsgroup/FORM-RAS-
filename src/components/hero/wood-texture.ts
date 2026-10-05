@@ -5,6 +5,7 @@ type WoodOptions = {
   dark: string;
   light: string;
   seed: number;
+  planks?: number;
 };
 
 function random(seed: number) {
@@ -94,6 +95,26 @@ function paintWood(
     ctx.fillStyle = rgba(o.dark, 0.1 + rand() * 0.2);
     ctx.fillRect(rand() * w, rand() * h, 1, 2 + rand() * 5);
   }
+
+  // Floorboards: column seams plus staggered butt joints
+  if (o.planks) {
+    const pw = w / o.planks;
+    for (let c = 0; c < o.planks; c++) {
+      const x = c * pw;
+      ctx.fillStyle = rgba(o.dark, 0.55);
+      ctx.fillRect(x, 0, 2, h);
+      ctx.fillStyle = rgba(o.light, 0.25);
+      ctx.fillRect(x + 2, 0, 1, h);
+      // Slight tone shift per board
+      ctx.fillStyle = rgba(rand() > 0.5 ? o.dark : o.light, rand() * 0.12);
+      ctx.fillRect(x + 2, 0, pw - 2, h);
+      for (let j = 0; j < 2; j++) {
+        const y = rand() * h;
+        ctx.fillStyle = rgba(o.dark, 0.5);
+        ctx.fillRect(x, y, pw, 2);
+      }
+    }
+  }
 }
 
 export function createWoodMaps(options: WoodOptions) {
@@ -139,3 +160,63 @@ export const woods = {
   walnut: { base: "#6e4a2e", dark: "#3b2414", light: "#8e6641" },
   oak: { base: "#c59b71", dark: "#8a5f3a", light: "#e0bf98" },
 };
+
+// Calacatta-style marble: warm white base with soft and sharp veins
+export function createMarbleMaterial(seed: number) {
+  const size = 1024;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const rand = random(seed);
+
+  ctx.fillStyle = "#f1ece5";
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 10; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const r = 150 + rand() * 300;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rgba("#e2d8cc", 0.5));
+    g.addColorStop(1, rgba("#e2d8cc", 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+  }
+
+  const vein = (width: number, alpha: number, blur: number, color: string) => {
+    let x = rand() * size;
+    let y = 0;
+    let angle = Math.PI / 2 + (rand() - 0.5) * 0.9;
+    ctx.filter = blur ? `blur(${blur}px)` : "none";
+    ctx.strokeStyle = rgba(color, alpha);
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    while (y < size && x > -50 && x < size + 50) {
+      angle += (rand() - 0.5) * 0.35;
+      angle = clampAngle(angle);
+      x += Math.cos(angle) * 10;
+      y += Math.sin(angle) * 10;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  };
+  const clampAngle = (a: number) =>
+    Math.min(Math.PI * 0.85, Math.max(Math.PI * 0.15, a));
+
+  for (let i = 0; i < 5; i++) vein(18 + rand() * 20, 0.18, 14, "#b9a690");
+  for (let i = 0; i < 9; i++)
+    vein(1.2 + rand() * 2.5, 0.45 + rand() * 0.3, 0.6, "#8f7b66");
+  for (let i = 0; i < 14; i++) vein(0.6 + rand(), 0.3, 0, "#a8957f");
+  ctx.filter = "none";
+
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.anisotropy = 8;
+  return new THREE.MeshPhysicalMaterial({
+    map,
+    roughness: 0.16,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.12,
+  });
+}
