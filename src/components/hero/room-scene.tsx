@@ -26,19 +26,32 @@ import {
 
 type Vec = [number, number, number];
 
-const { clamp, damp, lerp } = THREE.MathUtils;
+const { clamp, lerp } = THREE.MathUtils;
 
 /*
-  Scroll timeline (hero progress 0..1)
-  0.00-0.26  bedroom, wardrobe door swings open
-  0.26-0.50  bedroom pieces lift out, one after another
-  0.40-0.66  kitchen pieces drop in
-  0.66-1.00  kitchen
+  Scroll timeline (hero progress 0..1). The camera starts inside the bedroom,
+  pulls out to a dollhouse view for the swap, then dives into the kitchen.
+  0.00-0.30  inside the bedroom: wide, push to the bed, turn to the wardrobe
+  0.30-0.42  camera pulls out of the room
+  0.43-0.60  bedroom pieces lift out, one after another
+  0.53-0.72  kitchen pieces drop in
+  0.66-1.00  camera dives into the kitchen and drifts around the island
 */
-const BEDROOM_LEAVE = 0.26;
-const KITCHEN_ENTER = 0.4;
-const STAGGER = 0.022;
-const FLIGHT = 0.1;
+const BEDROOM_LEAVE = 0.43;
+const KITCHEN_ENTER = 0.53;
+const STAGGER = 0.012;
+const FLIGHT = 0.08;
+
+type CameraKey = { t: number; pos: Vec; target: Vec; outside?: boolean };
+const CAMERA_KEYS: CameraKey[] = [
+  { t: 0, pos: [2.05, 1.65, 1.62], target: [-0.45, 0.75, -1.05] },
+  { t: 0.16, pos: [1.15, 1.2, 0.85], target: [0.1, 0.7, -1.2] },
+  { t: 0.3, pos: [-1.15, 1.4, 1.35], target: [0.9, 0.75, -1.2] },
+  { t: 0.42, pos: [3.4, 4.3, 5.4], target: [0, 0.9, 0], outside: true },
+  { t: 0.66, pos: [-1.2, 4.6, 6.2], target: [0, 0.9, 0], outside: true },
+  { t: 0.82, pos: [-0.95, 1.6, 1.6], target: [0.6, 0.8, -0.8] },
+  { t: 1, pos: [2.05, 1.75, 1.62], target: [-0.55, 0.85, -0.9] },
+];
 
 const ProgressContext = createContext<MotionValue<number> | null>(null);
 
@@ -333,7 +346,23 @@ function Pendant({ position, length }: { position: Vec; length: number }) {
   );
 }
 
-function Bedroom({ doorRef }: { doorRef: RefObject<THREE.Group | null> }) {
+// Last wardrobe door swings open early in the bedroom shot
+function WardrobeDoor({ children }: { children: ReactNode }) {
+  const ref = useRef<THREE.Group>(null);
+  const progress = useContext(ProgressContext)!;
+  useFrame(() => {
+    if (!ref.current) return;
+    const t = clamp((progress.get() - 0.18) / 0.12, 0, 1);
+    ref.current.rotation.y = lerp(0, -1.25, 1 - Math.pow(1 - t, 3));
+  });
+  return (
+    <group ref={ref} position={[-1.59, 0, 0.5]}>
+      {children}
+    </group>
+  );
+}
+
+function Bedroom() {
   const m = useM();
   const bedX = 0.3;
   let i = 0;
@@ -574,7 +603,7 @@ function Bedroom({ doorRef }: { doorRef: RefObject<THREE.Group | null> }) {
             material={m.brass}
           />
         ))}
-        <group ref={doorRef} position={[-1.59, 0, 0.5]}>
+        <WardrobeDoor>
           <Box
             size={[0.02, 2.46, 0.54]}
             position={[0, 1.25, -0.275]}
@@ -585,7 +614,7 @@ function Bedroom({ doorRef }: { doorRef: RefObject<THREE.Group | null> }) {
             position={[0.015, 1.2, -0.52]}
             material={m.brass}
           />
-        </group>
+        </WardrobeDoor>
       </SetPiece>
     </>
   );
@@ -905,14 +934,16 @@ function Kitchen() {
   );
 }
 
-// Floor and two walls shared by both rooms; wall colour shifts with the room
+// Floor, walls and ceiling shared by both rooms. The back and left walls are solid;
+// the ceiling, right and front walls are one-sided planes facing inwards, so they
+// close the room around an inside camera and vanish when the camera is outside.
 function Shell() {
   const m = useM();
   const progress = useContext(ProgressContext)!;
   const bedroomWall = useMemo(() => new THREE.Color("#e4d7c7"), []);
   const kitchenWall = useMemo(() => new THREE.Color("#6b5a4c"), []);
   useFrame(() => {
-    const t = clamp((progress.get() - 0.38) / 0.16, 0, 1);
+    const t = clamp((progress.get() - 0.5) / 0.12, 0, 1);
     m.plaster.color.copy(bedroomWall).lerp(kitchenWall, t * t * (3 - 2 * t));
   });
   return (
@@ -938,11 +969,92 @@ function Shell() {
         position={[-2.26, 1.375, 0]}
         material={m.plaster}
       />
+
+      <mesh
+        position={[0, 2.75, 0]}
+        rotation={[Math.PI / 2, 0, 0]}
+        material={m.plaster}
+        receiveShadow
+      >
+        <planeGeometry args={[4.4, 3.4]} />
+      </mesh>
+      <mesh
+        position={[2.2, 1.375, 0]}
+        rotation={[0, -Math.PI / 2, 0]}
+        material={m.plaster}
+        receiveShadow
+      >
+        <planeGeometry args={[3.4, 2.75]} />
+      </mesh>
+      <mesh
+        position={[0, 1.375, 1.7]}
+        rotation={[0, Math.PI, 0]}
+        material={m.plaster}
+        receiveShadow
+      >
+        <planeGeometry args={[4.4, 2.75]} />
+      </mesh>
+      {/* Recessed downlights */}
+      {[
+        [-0.9, -0.7],
+        [1.3, -0.7],
+        [-0.9, 0.9],
+        [1.3, 0.9],
+      ].map(([x, z]) => (
+        <mesh
+          key={`${x}${z}`}
+          position={[x, 2.745, z]}
+          rotation={[Math.PI / 2, 0, 0]}
+          material={m.led}
+        >
+          <circleGeometry args={[0.045, 24]} />
+        </mesh>
+      ))}
     </group>
   );
 }
 
-function Diorama({
+const sampleA = new THREE.Vector3();
+const sampleB = new THREE.Vector3();
+const goalPos = new THREE.Vector3();
+const goalTarget = new THREE.Vector3();
+
+// Interpolates the camera keyframes with an ease-in-out per segment, so the
+// camera settles at each key while the copy for that moment is on screen.
+function sampleCamera(
+  p: number,
+  aspect: number,
+  fov: number,
+  pos: THREE.Vector3,
+  target: THREE.Vector3,
+) {
+  const keys = CAMERA_KEYS;
+  let i = 0;
+  while (i < keys.length - 2 && p > keys[i + 1].t) i++;
+  const a = keys[i];
+  const b = keys[i + 1];
+  const u = clamp((p - a.t) / (b.t - a.t), 0, 1);
+  const s = u * u * (3 - 2 * u);
+
+  // Outside views back off on narrow screens so the whole room stays in frame
+  const hfov =
+    2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov) / 2) * aspect);
+  const place = (k: CameraKey, out: THREE.Vector3) => {
+    out.set(...k.pos);
+    if (!k.outside) return out;
+    const t = new THREE.Vector3(...k.target);
+    const dist = out.distanceTo(t);
+    const needed = 3.1 / Math.tan(hfov / 2);
+    return out
+      .sub(t)
+      .multiplyScalar(Math.max(1, needed / dist))
+      .add(t);
+  };
+  pos.copy(place(a, sampleA)).lerp(place(b, sampleB), s);
+  target.set(...a.target).lerp(sampleB.set(...b.target), s);
+}
+
+function CameraRig({
   reduced,
   pointer,
 }: {
@@ -950,64 +1062,32 @@ function Diorama({
   pointer: RefObject<{ x: number; y: number }>;
 }) {
   const progress = useContext(ProgressContext)!;
-  const stage = useRef<THREE.Group>(null);
-  const orbit = useRef<THREE.Group>(null);
-  const door = useRef<THREE.Group>(null);
-  const idle = useRef(0);
+  const lookAt = useRef<THREE.Vector3 | null>(null);
 
   useFrame((state, dt) => {
-    const p = reduced ? 0 : progress.get();
-    if (!reduced) idle.current += dt;
-    const s = stage.current;
-    const o = orbit.current;
-    if (!s || !o) return;
-
-    // Slow orbit across the scroll, plus a little pointer parallax
-    const sway = reduced ? 0 : Math.sin(idle.current * 0.25) * 0.04;
-    o.rotation.y = damp(
-      o.rotation.y,
-      -0.62 + p * 0.3 + sway + pointer.current.x * 0.06,
-      3,
-      dt,
-    );
-    o.rotation.x = damp(o.rotation.x, pointer.current.y * 0.03, 3, dt);
-
-    if (door.current) {
-      const t = clamp((p - 0.06) / 0.16, 0, 1);
-      door.current.rotation.y = lerp(0, -1.25, 1 - Math.pow(1 - t, 3));
+    const camera = state.camera as THREE.PerspectiveCamera;
+    const aspect = state.size.width / state.size.height;
+    const fov = aspect < 1 ? 62 : 50;
+    if (camera.fov !== fov) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
     }
 
-    const { width, height } = state.viewport;
-    const wide = width / height > 1.1;
-    const scale = wide
-      ? Math.min((width * 0.5) / 5.6, (height * 0.74) / 3.7)
-      : Math.min((width * 1.02) / 5.6, (height * 0.46) / 3.7);
-    s.scale.setScalar(scale);
-    s.position.x = damp(s.position.x, wide ? width * 0.25 : 0, 4, dt);
-    s.position.y = wide ? -height * 0.04 : -height * 0.21;
-  });
+    const p = reduced ? 0 : progress.get();
+    sampleCamera(p, aspect, fov, goalPos, goalTarget);
+    goalPos.x += pointer.current.x * 0.12;
+    goalPos.y -= pointer.current.y * 0.08;
 
-  return (
-    <group ref={stage}>
-      <group ref={orbit}>
-        <group position={[0.06, -1.2, 0.06]}>
-          <Shell />
-          <Bedroom doorRef={door} />
-          {!reduced && <Kitchen />}
-          <ContactShadows
-            position={[-0.06, -0.17, -0.06]}
-            scale={7}
-            resolution={512}
-            blur={2.8}
-            far={1}
-            opacity={0.55}
-            color="#24170e"
-            frames={1}
-          />
-        </group>
-      </group>
-    </group>
-  );
+    if (!lookAt.current) {
+      camera.position.copy(goalPos);
+      lookAt.current = goalTarget.clone();
+    }
+    const k = 1 - Math.exp(-4 * dt);
+    camera.position.lerp(goalPos, k);
+    lookAt.current.lerp(goalTarget, k);
+    camera.lookAt(lookAt.current);
+  });
+  return null;
 }
 
 function Scene({
@@ -1020,7 +1100,20 @@ function Scene({
   const materials = useMaterials();
   return (
     <MaterialsContext.Provider value={materials}>
-      <Diorama reduced={reduced} pointer={pointer} />
+      <CameraRig reduced={reduced} pointer={pointer} />
+      <Shell />
+      <Bedroom />
+      {!reduced && <Kitchen />}
+      <ContactShadows
+        position={[-0.06, -0.17, -0.06]}
+        scale={7}
+        resolution={512}
+        blur={2.8}
+        far={1}
+        opacity={0.55}
+        color="#24170e"
+        frames={1}
+      />
     </MaterialsContext.Provider>
   );
 }
@@ -1053,12 +1146,12 @@ export default function RoomScene({
       shadows="soft"
       frameloop={active ? "always" : "never"}
       dpr={[1, 1.75]}
-      camera={{ position: [0, 3.6, 10], fov: 28 }}
+      camera={{ position: [1.75, 1.5, 1.5], fov: 44, near: 0.05, far: 60 }}
       gl={{ antialias: true, alpha: true }}
       onCreated={() => onReady?.()}
     >
       <ProgressContext.Provider value={progress}>
-        <ambientLight intensity={0.3} />
+        <ambientLight intensity={0.35} />
         <directionalLight
           position={[4, 7, 6]}
           intensity={1.5}
