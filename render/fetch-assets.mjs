@@ -1,6 +1,7 @@
 // Downloads CC0 textures, models and an HDRI from Poly Haven into render/assets.
 // Usage: node render/fetch-assets.mjs
-import { createWriteStream, existsSync, mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { createWriteStream, existsSync, mkdirSync, renameSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
@@ -19,7 +20,13 @@ const textures = [
   "brown_leather",
   "leather_white",
   "plaster_grey_04",
+  "laminate_floor_02",
+  "curly_teddy_natural",
+  "knitted_fleece",
 ];
+
+// ambientCG (also CC0): zipped 2K JPG sets, renamed to the Poly Haven map names
+const ambientcg = ["Travertine009", "Travertine005", "Travertine013"];
 const textureMaps = ["Diffuse", "nor_gl", "Rough"];
 
 const models = [
@@ -33,7 +40,7 @@ const models = [
   "brass_vase_01",
 ];
 
-const hdris = ["belfast_sunset_puresky"];
+const hdris = ["belfast_sunset_puresky", "lakeside"];
 
 async function json(url) {
   const res = await fetch(url);
@@ -71,6 +78,22 @@ for (const id of models) {
   await download(entry.url, join(dir, `${id}.gltf`));
   for (const [rel, inc] of Object.entries(entry.include ?? {})) {
     await download(inc.url, join(dir, rel));
+  }
+}
+
+for (const id of ambientcg) {
+  const dir = join(root, "textures", id.toLowerCase());
+  if (existsSync(join(dir, "Diffuse.jpg"))) continue;
+  console.log("ambientcg", id);
+  const zip = join(root, "zips", `${id}.zip`);
+  await download(`https://ambientcg.com/get?file=${id}_2K-JPG.zip`, zip);
+  mkdirSync(dir, { recursive: true });
+  // Windows bsdtar understands drive-letter paths
+  const tar = process.platform === "win32" ? join(process.env.SystemRoot ?? "C:/Windows", "System32", "tar.exe") : "tar";
+  execFileSync(tar, ["-xf", zip, "-C", dir]);
+  for (const [from, to] of [["Color", "Diffuse"], ["NormalGL", "nor_gl"], ["Roughness", "Rough"]]) {
+    const src = join(dir, `${id}_2K-JPG_${from}.jpg`);
+    if (existsSync(src)) renameSync(src, join(dir, `${to}.jpg`));
   }
 }
 
