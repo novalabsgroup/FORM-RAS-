@@ -20,8 +20,8 @@ const ease = [0.16, 1, 0.3, 1] as const;
 
 // Which room is on stage; the swap happens mid-scroll (see room-scene timeline)
 function RoomIndicator({ progress }: { progress: MotionValue<number> }) {
-  const bedroom = useTransform(progress, [0.5, 0.6], [1, 0.4]);
-  const kitchen = useTransform(progress, [0.56, 0.66], [0.4, 1]);
+  const bedroom = useTransform(progress, [0.44, 0.47], [1, 0.4]);
+  const kitchen = useTransform(progress, [0.45, 0.48], [0.4, 1]);
   const bar = useTransform(progress, [0, 1], [0, 1]);
   return (
     <div
@@ -47,6 +47,21 @@ function RoomIndicator({ progress }: { progress: MotionValue<number> }) {
         MUTFAK
       </motion.span>
     </div>
+  );
+}
+
+function CutShade({ progress }: { progress: MotionValue<number> }) {
+  const opacity = useTransform(
+    progress,
+    [0.42, 0.455, 0.465, 0.5],
+    [0, 0.92, 0.92, 0],
+  );
+  return (
+    <motion.div
+      aria-hidden
+      style={{ opacity }}
+      className="pointer-events-none absolute inset-0 bg-[#120c08]"
+    />
   );
 }
 
@@ -126,7 +141,7 @@ export function Hero() {
   return (
     <section
       ref={ref}
-      className={cn("relative", reduced ? "h-svh" : "h-[620vh]")}
+      className={cn("relative", reduced ? "h-svh" : "h-[680vh]")}
     >
       <div className="bg-bg sticky top-0 h-svh overflow-hidden">
         {/* Full-bleed 3D room */}
@@ -143,6 +158,9 @@ export function Hero() {
             onReady={() => setReady(true)}
           />
         </div>
+
+        {/* Shade over the cut between rooms, as the camera passes through walnut */}
+        {!reduced && <CutShade progress={scrollYProgress} />}
 
         {/* Scrims keep the nav and copy legible over the render */}
         <div
@@ -199,19 +217,19 @@ export function Hero() {
               <>
                 <Phase
                   progress={scrollYProgress}
-                  range={[0.1, 0.15, 0.3, 0.36]}
+                  range={[0.08, 0.13, 0.32, 0.38]}
                   title="Yatak odası, duvardan duvara."
                   body="Gömme gardırop, karyola ve komodin. Hepsi aynı malzeme ve aynı dille, odanıza göre çizilir."
                 />
                 <Phase
                   progress={scrollYProgress}
-                  range={[0.42, 0.47, 0.6, 0.66]}
+                  range={[0.5, 0.54, 0.64, 0.7]}
                   title="Her oda, baştan sona bizden."
                   body="Ölçü, tasarım, üretim ve montaj. Tek atölye, tek ekip."
                 />
                 <Phase
                   progress={scrollYProgress}
-                  range={[0.78, 0.84, 0.998, 1]}
+                  range={[0.76, 0.82, 0.998, 1]}
                   title="Mutfak, her santimiyle sizin."
                   body="Ada, kiler ve alt ve üst dolaplar. Alanınıza göre tasarlanır, atölyemizde üretilir."
                 />

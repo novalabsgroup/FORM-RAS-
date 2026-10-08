@@ -162,7 +162,10 @@ export const woods = {
 };
 
 // Calacatta-style marble: warm white base with soft and sharp veins
-export function createMarbleMaterial(seed: number) {
+export function createMarbleMaterial(
+  seed: number,
+  repeat: [number, number] = [1, 1],
+) {
   const size = 1024;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
@@ -213,10 +216,89 @@ export function createMarbleMaterial(seed: number) {
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.anisotropy = 8;
+  map.repeat.set(...repeat);
   return new THREE.MeshPhysicalMaterial({
     map,
     roughness: 0.16,
     clearcoat: 0.9,
     clearcoatRoughness: 0.12,
+  });
+}
+
+function canvasTexture(
+  canvas: HTMLCanvasElement,
+  repeat: [number, number] = [1, 1],
+) {
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.anisotropy = 8;
+  map.repeat.set(...repeat);
+  return map;
+}
+
+// Venetian plaster: soft clouds of light and shade over a flat base
+export function createPlasterMaterial(base: string, seed: number) {
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const rand = random(seed);
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 60; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const r = 40 + rand() * 160;
+    const tone = rand() > 0.5 ? "#ffffff" : "#5b4e45";
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rgba(tone, 0.05 + rand() * 0.05));
+    g.addColorStop(1, rgba(tone, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+  }
+  return new THREE.MeshStandardMaterial({
+    map: canvasTexture(canvas, [2, 1]),
+    roughness: 0.85,
+  });
+}
+
+// Large-format limestone tiles with fine grout lines
+export function createStoneMaterial(seed: number, repeat: [number, number]) {
+  const size = 1024;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const rand = random(seed);
+  ctx.fillStyle = "#e3d9cb";
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 40; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const r = 60 + rand() * 220;
+    const tone = rand() > 0.5 ? "#f3ece2" : "#c9bba8";
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rgba(tone, 0.35));
+    g.addColorStop(1, rgba(tone, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+  }
+  for (let i = 0; i < 2500; i++) {
+    ctx.fillStyle = rgba(
+      rand() > 0.5 ? "#a8977f" : "#ffffff",
+      0.15 + rand() * 0.2,
+    );
+    ctx.fillRect(rand() * size, rand() * size, 1 + rand() * 2, 1 + rand() * 2);
+  }
+  ctx.fillStyle = "#b9ab97";
+  for (const p of [0, size / 2]) {
+    ctx.fillRect(p, 0, 3, size);
+    ctx.fillRect(0, p, size, 3);
+  }
+  return new THREE.MeshPhysicalMaterial({
+    map: canvasTexture(canvas, repeat),
+    roughness: 0.35,
+    clearcoat: 0.4,
+    clearcoatRoughness: 0.3,
   });
 }
