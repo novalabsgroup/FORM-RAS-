@@ -54,7 +54,11 @@ export function FrameSequence({
     const el = canvas.current;
     if (!el) return;
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Never draw bigger than the source frames: upscaling past 1920 px adds cost, not detail
+      const dpr = Math.max(
+        1,
+        Math.min(window.devicePixelRatio || 1, 1920 / el.clientWidth),
+      );
       el.width = Math.round(el.clientWidth * dpr);
       el.height = Math.round(el.clientHeight * dpr);
       draw(current.current);
@@ -75,7 +79,9 @@ export function FrameSequence({
         const img = new Image();
         img.decoding = "async";
         img.src = frameUrl(src, i);
-        img.onload = () => {
+        img.onload = async () => {
+          // Decode off the main thread now, so the first draw of this frame doesn't stutter
+          await img.decode().catch(() => {});
           if (cancelled) return resolve();
           images.current[i] = img;
           if (i === 0) onReady?.();
@@ -102,9 +108,13 @@ export function FrameSequence({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src, count]);
 
-  // A soft spring on top of the scroll gives the camera weight: quick flicks glide through
-  // every frame instead of jumping, and the move settles gently when scrolling stops.
-  const eased = useSpring(progress, { stiffness: 70, damping: 22, mass: 0.8 });
+  // A light spring on top of Lenis: quick flicks still pass through every frame, but the
+  // camera keeps up with the finger instead of trailing behind it.
+  const eased = useSpring(progress, {
+    stiffness: 220,
+    damping: 32,
+    mass: 0.35,
+  });
 
   useMotionValueEvent(eased, "change", (p) => {
     const index = Math.min(count - 1, Math.max(0, Math.round(p * (count - 1))));

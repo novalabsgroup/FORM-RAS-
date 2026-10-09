@@ -93,7 +93,7 @@ export function Hero() {
   return (
     <section
       ref={ref}
-      className={cn("relative", reduced ? "h-svh" : "h-[900vh]")}
+      className={cn("relative", reduced ? "h-svh" : "h-[680vh]")}
     >
       <div className="bg-bg sticky top-0 h-svh overflow-hidden">
         {/* Full-bleed rendered room, scrubbed by scroll */}
