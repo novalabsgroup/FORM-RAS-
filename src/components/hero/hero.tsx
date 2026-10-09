@@ -14,8 +14,8 @@ import { cn } from "@/lib/utils";
 
 import { FrameSequence } from "./frame-sequence";
 
-// Pre-rendered Cycles camera path (render/bedroom.py --animate 120)
-const BEDROOM = { src: "/frames/bedroom", count: 120 };
+// Pre-rendered Cycles camera path (render/bedroom.py --animate 180 --samples 160)
+const BEDROOM = { src: "/frames/bedroom", count: 180 };
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -93,7 +93,7 @@ export function Hero() {
   return (
     <section
       ref={ref}
-      className={cn("relative", reduced ? "h-svh" : "h-[520vh]")}
+      className={cn("relative", reduced ? "h-svh" : "h-[900vh]")}
     >
       <div className="bg-bg sticky top-0 h-svh overflow-hidden">
         {/* Full-bleed rendered room, scrubbed by scroll */}

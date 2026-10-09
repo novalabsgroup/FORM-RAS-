@@ -31,6 +31,8 @@ NAME = opt("--out", f"bedroom_{VIEW}")
 DRAFT = "--draft" in args
 FRAMES = int(opt("--animate", 0))  # >0 renders the hero camera path as a WebP sequence
 FRAME_RANGE = opt("--range", None)  # e.g. "1-24" to render part of the path
+FRAMES_DIR = opt("--frames-dir", "bedroom")  # folder under public/frames
+RES = [int(v) for v in opt("--res", "1920x1080").split("x")]
 
 W, D, H = 2.5, 2.8, 2.88   # half width, half depth, height of the raised ceiling field
 SOFFIT_Y, SOFFIT_W = 2.72, 0.6
@@ -315,10 +317,10 @@ else:
         a, b = (int(v) for v in FRAME_RANGE.split("-"))
         scene.frame_start, scene.frame_end = a, b
     scene.render.use_persistent_data = True
-    scene.cycles.adaptive_threshold = 0.02
-    scene.render.resolution_x, scene.render.resolution_y = (1600, 900) if not DRAFT else (800, 450)
+    scene.cycles.adaptive_threshold = 0.012
+    scene.render.resolution_x, scene.render.resolution_y = RES if not DRAFT else (RES[0] // 2, RES[1] // 2)
     scene.render.image_settings.file_format = "WEBP"
-    scene.render.image_settings.quality = 82
-    frames_dir = os.path.join(os.path.dirname(OUT), "..", "public", "frames", "bedroom")
+    scene.render.image_settings.quality = 90
+    frames_dir = os.path.join(os.path.dirname(OUT), "..", "public", "frames", FRAMES_DIR)
     scene.render.filepath = os.path.join(os.path.abspath(frames_dir), "f_####")
     bpy.ops.render.render(animation=True)

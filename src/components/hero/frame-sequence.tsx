@@ -1,6 +1,6 @@
 "use client";
 
-import { useMotionValueEvent, type MotionValue } from "motion/react";
+import { useMotionValueEvent, useSpring, type MotionValue } from "motion/react";
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
@@ -38,6 +38,8 @@ export function FrameSequence({
       img = images.current[index - d] ?? images.current[index + d] ?? null;
     }
     if (!img) return;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     // object-fit: cover
     const scale = Math.max(
       el.width / img.naturalWidth,
@@ -100,7 +102,11 @@ export function FrameSequence({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src, count]);
 
-  useMotionValueEvent(progress, "change", (p) => {
+  // A soft spring on top of the scroll gives the camera weight: quick flicks glide through
+  // every frame instead of jumping, and the move settles gently when scrolling stops.
+  const eased = useSpring(progress, { stiffness: 70, damping: 22, mass: 0.8 });
+
+  useMotionValueEvent(eased, "change", (p) => {
     const index = Math.min(count - 1, Math.max(0, Math.round(p * (count - 1))));
     if (index === current.current) return;
     current.current = index;
