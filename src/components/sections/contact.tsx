@@ -1,6 +1,13 @@
 "use client";
 
-import { Clock, MapPin, MessageCircle, Phone } from "lucide-react";
+import {
+  ArrowUpRight,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Navigation,
+  Phone,
+} from "lucide-react";
 import { useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { site } from "@/lib/site";
@@ -55,14 +62,14 @@ export function Contact() {
 
   const details = [
     { icon: Phone, label: "Telefon", value: site.phone, href: site.phoneHref },
+    { icon: Mail, label: "E-posta", value: site.email, href: site.emailHref },
     {
-      icon: MessageCircle,
-      label: "WhatsApp",
-      value: site.phone,
-      href: `https://wa.me/${site.whatsapp}`,
+      icon: MapPin,
+      label: "Adres",
+      lines: site.addressLines,
+      href: site.mapDirections,
+      external: true,
     },
-    { icon: MapPin, label: "Atölye", value: site.address },
-    { icon: Clock, label: "Çalışma saatleri", value: site.hours },
   ];
 
   return (
@@ -78,32 +85,70 @@ export function Contact() {
           <p className="text-ink-soft mt-6 max-w-md text-base leading-relaxed md:text-lg">
             Ölçü ve keşif için bize yazın. Size en kısa sürede dönüş yapalım.
           </p>
-          <dl className="mt-12 grid gap-7 sm:grid-cols-2">
-            {details.map(({ icon: Icon, label, value, href }) => (
-              <div key={label} className="flex gap-4">
-                <Icon
-                  aria-hidden
-                  strokeWidth={1.4}
-                  className="text-walnut mt-0.5 size-5 shrink-0"
-                />
-                <div>
-                  <dt className="text-ink-soft text-sm">{label}</dt>
-                  <dd className="text-ink mt-1">
-                    {href ? (
-                      <a
-                        href={href}
-                        className="decoration-line hover:decoration-walnut underline underline-offset-4 transition-colors"
-                      >
-                        {value}
-                      </a>
-                    ) : (
-                      value
-                    )}
-                  </dd>
-                </div>
-              </div>
-            ))}
-          </dl>
+          {/* Quick actions: call or WhatsApp in one tap */}
+          <div className="mt-10 flex flex-wrap gap-3">
+            <a
+              href={site.phoneHref}
+              className={cn(buttonVariants({ size: "lg" }), "gap-2.5")}
+            >
+              <Phone aria-hidden className="size-[18px]" />
+              Hemen Arayın
+            </a>
+            <a
+              href={site.whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "lg" }),
+                "gap-2.5",
+              )}
+            >
+              <MessageCircle aria-hidden className="text-walnut size-[18px]" />
+              WhatsApp
+            </a>
+          </div>
+
+          <ul className="divide-line border-line mt-10 divide-y border-y">
+            {details.map(
+              ({ icon: Icon, label, value, lines, href, external }) => (
+                <li key={label}>
+                  <a
+                    href={href}
+                    {...(external
+                      ? { target: "_blank", rel: "noopener noreferrer" }
+                      : {})}
+                    className="group hover:bg-surface/60 -mx-3 flex items-start gap-4 rounded-2xl px-3 py-5 transition-colors"
+                  >
+                    <span className="bg-surface ring-line grid size-11 shrink-0 place-items-center rounded-full ring-1">
+                      <Icon
+                        aria-hidden
+                        strokeWidth={1.5}
+                        className="text-walnut size-[18px]"
+                      />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="text-ink-soft block text-xs tracking-[0.18em] uppercase">
+                        {label}
+                      </span>
+                      <span className="text-ink mt-1.5 block text-lg leading-snug break-words">
+                        {lines
+                          ? lines.map((line) => (
+                              <span key={line} className="block">
+                                {line}
+                              </span>
+                            ))
+                          : value}
+                      </span>
+                    </span>
+                    <ArrowUpRight
+                      aria-hidden
+                      className="text-ink-soft group-hover:text-walnut mt-1 size-5 shrink-0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    />
+                  </a>
+                </li>
+              ),
+            )}
+          </ul>
         </div>
 
         <form
@@ -197,6 +242,58 @@ export function Contact() {
           </button>
         </form>
       </div>
+
+      <WorkshopMap />
     </section>
+  );
+}
+
+// Google map in a warm, desaturated frame that matches the palette, with the
+// address card and a directions button laid over it.
+function WorkshopMap() {
+  return (
+    <div className="ring-line relative mt-20 overflow-hidden rounded-3xl ring-1 md:mt-28">
+      <iframe
+        title="Miras Form Mobilya atölye konumu"
+        src={site.mapEmbed}
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+        className="block h-[440px] w-full border-0 [filter:grayscale(0.55)_sepia(0.28)_contrast(0.95)_brightness(1.02)] md:h-[520px] dark:[filter:grayscale(0.6)_sepia(0.3)_brightness(0.82)_contrast(1.05)]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 shadow-[inset_0_0_120px_rgb(51_36_26/0.25)]"
+      />
+      <div className="bg-bg/92 ring-line absolute inset-x-4 bottom-4 rounded-3xl p-6 shadow-[0_24px_60px_-24px_rgb(51_36_26/0.45)] ring-1 backdrop-blur-md md:inset-x-auto md:bottom-8 md:left-8 md:w-[380px] md:p-8">
+        <p className="font-display text-ink text-2xl font-light tracking-tight">
+          Atölyemiz
+        </p>
+        <address className="text-ink-soft mt-3 leading-relaxed not-italic">
+          {site.addressLines.map((line) => (
+            <span key={line} className="block">
+              {line}
+            </span>
+          ))}
+        </address>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <a
+            href={site.mapDirections}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(buttonVariants(), "gap-2")}
+          >
+            <Navigation aria-hidden className="size-4" />
+            Yol Tarifi Al
+          </a>
+          <a
+            href={site.phoneHref}
+            className={cn(buttonVariants({ variant: "ghost" }), "gap-2")}
+          >
+            <Phone aria-hidden className="size-4" />
+            Ara
+          </a>
+        </div>
+      </div>
+    </div>
   );
 }
