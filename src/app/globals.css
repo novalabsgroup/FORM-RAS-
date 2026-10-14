@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Keep class scanning away from the Blender workspace (large, often locked files) */
+@source not "../../render";
+@source not "../../public/frames";
+
 /*
   Miras Form Mobilya palette (from the brand sheet):
   walnut #755234 · white #FFFFFF · oak #C59B71 · cream #F9E7D3 · taupe #B29D8A
