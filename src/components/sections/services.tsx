@@ -14,7 +14,8 @@ import {
   type MotionValue,
 } from "motion/react";
 import Image from "next/image";
-import { useRef } from "react";
+import { useRef, useState, type RefObject } from "react";
+import { FrameSequence } from "@/components/hero/frame-sequence";
 import { WoodGrain } from "@/components/ui/wood-grain";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +28,8 @@ type Service = {
   seed: number;
   /** Rendered or photographed room; the wood panel and icon are the fallback */
   image?: { src: string; alt: string };
+  /** Pre-rendered camera move scrubbed by scroll while the card is on screen */
+  sequence?: { src: string; count: number };
 };
 
 // TODO: add a real photo or render for the remaining services
@@ -48,6 +51,8 @@ const services: Service[] = [
       src: "/images/services/yatak-odasi.webp",
       alt: "Kadife kapitone başlıklı karyola, mermer ışıklı duvar paneli ve komodinlerle yatak odası tasarımı",
     },
+    // Orbit around the bed: render/user_orbit.py --frames 90
+    sequence: { src: "/frames/yatak-odasi", count: 90 },
   },
   {
     title: "Mutfak",
@@ -90,12 +95,27 @@ function Card({
   index,
   total,
   progress,
+  approach,
+  container,
 }: {
   service: Service;
   index: number;
   total: number;
   progress: MotionValue<number>;
+  approach: MotionValue<number>;
+  container: RefObject<HTMLDivElement | null>;
 }) {
+  const [sequenceReady, setSequenceReady] = useState(false);
+  // The camera move runs from the moment the card rises into view until the next card covers it.
+  // approach is 0 when the stack's top enters the viewport and 1 when its end leaves.
+  const orbit = useTransform(approach, (v) => {
+    const H = container.current?.offsetHeight ?? 1;
+    const vh = typeof window === "undefined" ? 1 : window.innerHeight;
+    const at = (p: number) => (vh + p * (H - vh)) / H;
+    const start = index === 0 ? 0 : at(index / total) - 0.12;
+    const end = at((index + 1) / total);
+    return Math.min(1, Math.max(0, (v - start) / (end - start)));
+  });
   // Each card shrinks slightly as the next one slides over it
   const scale = useTransform(
     progress,
@@ -137,6 +157,21 @@ function Card({
                 sizes="(min-width: 768px) 50vw, 100vw"
                 className="ease-out-expo object-cover transition-transform duration-[1.6s] group-hover:scale-[1.04]"
               />
+              {service.sequence && (
+                <div
+                  className={cn(
+                    "ease-out-expo absolute inset-0 transition-[opacity,transform] duration-[1.6s] group-hover:scale-[1.04]",
+                    sequenceReady ? "opacity-100" : "opacity-0",
+                  )}
+                >
+                  <FrameSequence
+                    src={service.sequence.src}
+                    count={service.sequence.count}
+                    progress={orbit}
+                    onReady={() => setSequenceReady(true)}
+                  />
+                </div>
+              )}
             </motion.div>
           ) : (
             <>
@@ -191,6 +226,10 @@ export function Services() {
     target: ref,
     offset: ["start start", "end end"],
   });
+  const { scrollYProgress: approach } = useScroll({
+    target: ref,
+    offset: ["start end", "end end"],
+  });
 
   return (
     <section
@@ -214,6 +253,8 @@ export function Services() {
             index={i}
             total={services.length}
             progress={scrollYProgress}
+            approach={approach}
+            container={ref}
           />
         ))}
       </div>
