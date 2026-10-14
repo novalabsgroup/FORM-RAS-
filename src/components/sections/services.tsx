@@ -13,8 +13,10 @@ import {
   useTransform,
   type MotionValue,
 } from "motion/react";
+import Image from "next/image";
 import { useRef } from "react";
 import { WoodGrain } from "@/components/ui/wood-grain";
+import { cn } from "@/lib/utils";
 
 type Service = {
   title: string;
@@ -23,9 +25,11 @@ type Service = {
   icon: LucideIcon;
   tone: "oak" | "walnut" | "cream";
   seed: number;
+  /** Rendered or photographed room; the wood panel and icon are the fallback */
+  image?: { src: string; alt: string };
 };
 
-// TODO: add a real workshop photo per service (1200x1400) once available
+// TODO: add a real photo or render for the remaining services
 const services: Service[] = [
   {
     title: "Yatak Odası",
@@ -39,6 +43,11 @@ const services: Service[] = [
     icon: BedDouble,
     tone: "oak",
     seed: 4,
+    // Client's Blender scene: render/bedroom+2.blend via render/render_user_scene.py
+    image: {
+      src: "/images/services/yatak-odasi.webp",
+      alt: "Kadife kapitone başlıklı karyola, mermer ışıklı duvar paneli ve komodinlerle yatak odası tasarımı",
+    },
   },
   {
     title: "Mutfak",
@@ -106,19 +115,45 @@ function Card({
         style={{ scale, top: `calc(${index} * 18px)` }}
         className="bg-surface ring-line relative grid h-full w-full origin-top overflow-hidden rounded-3xl shadow-[0_30px_60px_-30px_rgb(51_36_26/0.35)] ring-1 md:grid-cols-[1.05fr_1fr]"
       >
-        <div className="relative h-44 overflow-hidden md:h-full">
-          <WoodGrain tone={service.tone} seed={service.seed} />
-          <div className="absolute inset-0 grid place-items-center">
-            <Icon
-              aria-hidden
-              strokeWidth={0.75}
-              className={
-                service.tone === "cream"
-                  ? "text-walnut/80 size-24 md:size-44"
-                  : "text-cream/85 size-24 md:size-44"
-              }
-            />
-          </div>
+        <div
+          className={cn(
+            "group relative overflow-hidden md:h-full",
+            service.image ? "h-64 sm:h-80" : "h-44",
+          )}
+        >
+          {service.image ? (
+            // Settles from a slight zoom as the card comes into view, then breathes on hover
+            <motion.div
+              className="absolute inset-0"
+              initial={{ scale: 1.12 }}
+              whileInView={{ scale: 1 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 1.8, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <Image
+                src={service.image.src}
+                alt={service.image.alt}
+                fill
+                sizes="(min-width: 768px) 50vw, 100vw"
+                className="ease-out-expo object-cover transition-transform duration-[1.6s] group-hover:scale-[1.04]"
+              />
+            </motion.div>
+          ) : (
+            <>
+              <WoodGrain tone={service.tone} seed={service.seed} />
+              <div className="absolute inset-0 grid place-items-center">
+                <Icon
+                  aria-hidden
+                  strokeWidth={0.75}
+                  className={
+                    service.tone === "cream"
+                      ? "text-walnut/80 size-24 md:size-44"
+                      : "text-cream/85 size-24 md:size-44"
+                  }
+                />
+              </div>
+            </>
+          )}
         </div>
         <div className="flex flex-col justify-between gap-6 p-7 md:p-12">
           <div>
