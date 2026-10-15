@@ -53,15 +53,9 @@ function Phase({
 }) {
   const opacity = useTransform(progress, range, [0, 1, 1, 0]);
   const y = useTransform(progress, range, [50, 0, 0, -30]);
-  const blur = useTransform(progress, range, [
-    "blur(10px)",
-    "blur(0px)",
-    "blur(0px)",
-    "blur(10px)",
-  ]);
   return (
     <motion.div
-      style={{ opacity, y, filter: blur }}
+      style={{ opacity, y }}
       className="absolute inset-x-0 bottom-0 max-w-2xl"
       aria-hidden
     >

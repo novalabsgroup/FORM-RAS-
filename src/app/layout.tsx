@@ -30,7 +30,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       {/* Browser extensions (e.g. ColorZilla) add attributes to body before hydration */}
       <body className="flex min-h-full flex-col" suppressHydrationWarning>
         <SmoothScroll>{children}</SmoothScroll>
-        <div className="grain" aria-hidden />
       </body>
     </html>
   );

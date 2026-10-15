@@ -43,7 +43,7 @@ export function SiteHeader() {
           className={cn(
             "ease-out-expo mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 transition-[background-color,box-shadow,margin,border-radius] duration-500 md:px-10",
             solid &&
-              "bg-bg/80 mt-2 rounded-full shadow-[0_8px_30px_-16px_rgb(51_36_26/0.35)] backdrop-blur-xl md:mx-6 xl:mx-auto",
+              "bg-bg/95 mt-2 rounded-full shadow-[0_8px_30px_-16px_rgb(51_36_26/0.35)] md:mx-6 xl:mx-auto",
           )}
         >
           <a
