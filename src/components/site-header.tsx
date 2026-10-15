@@ -65,7 +65,7 @@ export function SiteHeader() {
             <Wordmark
               priority
               className={cn(
-                "ease-out-expo origin-left text-[34px] transition-transform duration-500 md:text-[44px]",
+                "ease-out-expo origin-left text-[40px] transition-transform duration-500 md:text-[44px]",
                 solid && "scale-[0.88]",
               )}
             />

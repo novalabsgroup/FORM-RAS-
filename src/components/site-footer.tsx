@@ -16,16 +16,19 @@ const contact = [
 export function SiteFooter() {
   return (
     <footer className="bg-surface overflow-hidden">
-      <div className="mx-auto grid max-w-7xl gap-12 px-5 pt-16 md:grid-cols-[1.2fr_1fr_1.3fr] md:px-10 md:pt-20">
-        <div className="flex flex-col items-start gap-5">
-          <Wordmark className="text-[52px] md:text-[64px]" sizes="240px" />
-          <p className="font-display text-ink-soft text-sm tracking-[0.2em]">
+      <div className="mx-auto grid max-w-7xl gap-8 px-5 pt-14 md:grid-cols-[1.2fr_1fr_1.3fr] md:gap-12 md:px-10 md:pt-20">
+        <div className="flex flex-col items-start gap-6">
+          <Wordmark className="text-[56px] md:text-[64px]" sizes="240px" />
+          <p className="font-display text-ink-soft text-xs tracking-[0.2em] md:text-sm">
             TASARIM · ÜRETİM · RESTORASYON
           </p>
         </div>
 
-        <nav aria-label="Alt menü" className="flex flex-col gap-3">
-          <p className="text-ink-soft text-xs tracking-[0.18em] uppercase">
+        <nav
+          aria-label="Alt menü"
+          className="border-line flex flex-wrap gap-x-5 gap-y-3 border-t pt-8 md:flex-col md:border-0 md:pt-0"
+        >
+          <p className="text-ink-soft w-full text-xs tracking-[0.18em] uppercase">
             Menü
           </p>
           {nav.map((item) => (
@@ -39,7 +42,7 @@ export function SiteFooter() {
           ))}
         </nav>
 
-        <div className="flex flex-col gap-3">
+        <div className="border-line flex flex-col gap-3 border-t pt-8 md:border-0 md:pt-0">
           <p className="text-ink-soft text-xs tracking-[0.18em] uppercase">
             İletişim
           </p>
