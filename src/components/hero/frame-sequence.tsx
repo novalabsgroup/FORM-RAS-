@@ -16,13 +16,13 @@ type Props = {
 const frameUrl = (src: string, i: number) =>
   `${src}/f_${String(i + 1).padStart(4, "0")}.webp`;
 
-// Frames decoded ahead of / behind the playhead. Each one is a ready-to-blit bitmap at canvas
-// size, so drawing never decodes or rescales on the main thread; frames further away are freed
-// to keep memory flat (a full 1080p sequence decoded at once runs past a gigabyte).
-const WINDOW = 24;
+// Frames are fetched as encoded blobs (small) and decoded with createImageBitmap(blob), which
+// runs off the main thread, straight to canvas size. Only a window of frames around the
+// playhead is kept decoded; nothing is ever decoded or rescaled while the page scrolls.
+const WINDOW = 30;
+const MAX_WIDTH = 1600;
 const MAX_DPR = 1.5;
 
-// Draws a pre-rendered camera path onto a canvas, one frame per scroll position.
 export function FrameSequence({
   src,
   count,
@@ -31,67 +31,49 @@ export function FrameSequence({
   onReady,
 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const sources = useRef<(HTMLImageElement | null)[]>([]);
+  const blobs = useRef<(Blob | null)[]>([]);
   const bitmaps = useRef<(ImageBitmap | null)[]>([]);
   const pending = useRef(new Set<number>());
   const current = useRef(0);
+  const drawn = useRef(-1);
   const generation = useRef(0);
-  const natural = useRef({ w: 1920, h: 1080 });
+  const natural = useRef<{ w: number; h: number } | null>(null);
 
   const draw = (index: number) => {
     const el = canvas.current;
     const ctx = el?.getContext("2d");
     if (!el || !ctx || !el.width) return;
-    // Prefer a ready bitmap within a couple of frames: blitting it is instant
-    for (let d = 0; d <= 2; d++) {
-      const bm = bitmaps.current[index - d] ?? bitmaps.current[index + d];
-      if (bm) {
-        ctx.drawImage(bm, 0, 0, el.width, el.height);
-        return;
-      }
-    }
-    for (let d = 0; d < count; d++) {
-      // No bitmap nearby yet: draw the encoded image directly (cover crop)
-      const img = sources.current[index - d] ?? sources.current[index + d];
-      if (img) {
-        const scale = Math.max(
-          el.width / img.naturalWidth,
-          el.height / img.naturalHeight,
-        );
-        const w = img.naturalWidth * scale;
-        const h = img.naturalHeight * scale;
-        ctx.drawImage(img, (el.width - w) / 2, (el.height - h) / 2, w, h);
-        return;
+    // Exact frame, or the nearest decoded one; otherwise keep what's on screen
+    for (let d = 0; d <= 8; d++) {
+      for (const i of [index - d, index + d]) {
+        const bm = bitmaps.current[i];
+        if (bm) {
+          if (drawn.current === i) return;
+          ctx.drawImage(bm, 0, 0, el.width, el.height);
+          drawn.current = i;
+          return;
+        }
       }
     }
   };
 
   const build = (i: number) => {
-    const img = sources.current[i];
+    const blob = blobs.current[i];
     const el = canvas.current;
-    if (!img || !el?.width || bitmaps.current[i] || pending.current.has(i))
-      return;
+    const size = natural.current;
+    if (!blob || !size || !el?.width) return;
+    if (bitmaps.current[i] || pending.current.has(i)) return;
     pending.current.add(i);
     const gen = generation.current;
-    // Cover crop in source pixels, resized once to the canvas
-    const scale = Math.max(
-      el.width / img.naturalWidth,
-      el.height / img.naturalHeight,
-    );
+    // Cover crop in source pixels, decoded and resized in one off-thread step
+    const scale = Math.max(el.width / size.w, el.height / size.h);
     const sw = el.width / scale;
     const sh = el.height / scale;
-    createImageBitmap(
-      img,
-      (img.naturalWidth - sw) / 2,
-      (img.naturalHeight - sh) / 2,
-      sw,
-      sh,
-      {
-        resizeWidth: el.width,
-        resizeHeight: el.height,
-        resizeQuality: "high",
-      },
-    )
+    createImageBitmap(blob, (size.w - sw) / 2, (size.h - sh) / 2, sw, sh, {
+      resizeWidth: el.width,
+      resizeHeight: el.height,
+      resizeQuality: "medium",
+    })
       .then((bm) => {
         pending.current.delete(i);
         if (
@@ -102,7 +84,10 @@ export function FrameSequence({
           return;
         }
         bitmaps.current[i] = bm;
-        if (Math.abs(i - current.current) <= 1) draw(current.current);
+        if (Math.abs(i - current.current) <= 8) {
+          drawn.current = -1;
+          draw(current.current);
+        }
       })
       .catch(() => pending.current.delete(i));
   };
@@ -121,80 +106,85 @@ export function FrameSequence({
     });
   };
 
-  const resetBitmaps = () => {
+  const sizeCanvas = () => {
+    const el = canvas.current;
+    const size = natural.current;
+    if (!el || !size) return;
+    // Never more pixels than the cropped source holds, nor than MAX_WIDTH / MAX_DPR:
+    // beyond that it only costs memory and decode time.
+    const cover = Math.max(el.clientWidth / size.w, el.clientHeight / size.h);
+    const dpr = Math.max(
+      0.5,
+      Math.min(
+        window.devicePixelRatio || 1,
+        MAX_DPR,
+        1 / cover,
+        MAX_WIDTH / el.clientWidth,
+      ),
+    );
+    const w = Math.round(el.clientWidth * dpr);
+    const h = Math.round(el.clientHeight * dpr);
+    if (w === el.width && h === el.height) return;
+    el.width = w;
+    el.height = h;
     generation.current++;
     bitmaps.current.forEach((bm) => bm?.close());
     bitmaps.current = new Array(count).fill(null);
     pending.current.clear();
+    drawn.current = -1;
+    refreshWindow();
   };
 
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
-    const resize = () => {
-      // Never draw more pixels than the cropped source holds, and cap high-DPI screens:
-      // extra resolution here costs memory and fill rate, not visible detail.
-      const cover = Math.max(
-        el.clientWidth / natural.current.w,
-        el.clientHeight / natural.current.h,
-      );
-      const dpr = Math.max(
-        0.75,
-        Math.min(window.devicePixelRatio || 1, MAX_DPR, 1 / cover),
-      );
-      const w = Math.round(el.clientWidth * dpr);
-      const h = Math.round(el.clientHeight * dpr);
-      if (w === el.width && h === el.height) return;
-      el.width = w;
-      el.height = h;
-      resetBitmaps();
-      draw(current.current);
-      refreshWindow();
-    };
-    const observer = new ResizeObserver(resize);
+    const observer = new ResizeObserver(sizeCanvas);
     observer.observe(el);
-    resize();
     return () => {
       observer.disconnect();
-      resetBitmaps();
+      bitmaps.current.forEach((bm) => bm?.close());
     };
-    // draw/refreshWindow only read refs
+    // sizeCanvas only reads refs
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     let cancelled = false;
-    sources.current = new Array(count).fill(null);
-    resetBitmaps();
-    const load = (i: number) =>
-      new Promise<void>((resolve) => {
-        const img = new Image();
-        img.decoding = "async";
-        img.src = frameUrl(src, i);
-        img.onload = () => {
-          if (cancelled) return resolve();
-          sources.current[i] = img;
-          if (i === 0) {
-            natural.current = { w: img.naturalWidth, h: img.naturalHeight };
-            draw(current.current);
-            onReady?.();
-          }
-          if (Math.abs(i - current.current) <= WINDOW) build(i);
-          resolve();
-        };
-        img.onerror = () => resolve();
-      });
+    blobs.current = new Array(count).fill(null);
+    bitmaps.current = new Array(count).fill(null);
+
+    const load = async (i: number) => {
+      try {
+        const res = await fetch(frameUrl(src, i));
+        if (!res.ok || cancelled) return;
+        blobs.current[i] = await res.blob();
+        if (cancelled) return;
+        if (!natural.current) {
+          const probe = await createImageBitmap(blobs.current[i]!);
+          natural.current = { w: probe.width, h: probe.height };
+          probe.close();
+          sizeCanvas();
+        }
+        if (Math.abs(i - current.current) <= WINDOW) build(i);
+        if (i === 0) onReady?.();
+      } catch {
+        // A missing frame just falls back to its neighbours
+      }
+    };
 
     (async () => {
       await load(0);
-      // Coarse pass first so the whole path is scrubbable early, then fill the gaps
-      for (const step of [8, 4, 2, 1]) {
-        const batch: Promise<void>[] = [];
+      // Frames right after the start first, then a coarse pass over the whole path, then the gaps
+      const queue: number[] = [];
+      for (let i = 1; i <= WINDOW && i < count; i++) queue.push(i);
+      for (const step of [8, 4, 2, 1])
         for (let i = 0; i < count; i += step)
-          if (!sources.current[i]) batch.push(load(i));
-        await Promise.all(batch);
-        if (cancelled) return;
-      }
+          if (!queue.includes(i) && i !== 0) queue.push(i);
+      // A few requests in flight at a time keeps the near frames ahead of the far ones
+      const workers = Array.from({ length: 6 }, async () => {
+        while (queue.length && !cancelled) await load(queue.shift()!);
+      });
+      await Promise.all(workers);
     })();
     return () => {
       cancelled = true;
