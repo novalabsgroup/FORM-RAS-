@@ -7,11 +7,17 @@ import { cn } from "@/lib/utils";
 type Props = {
   /** Folder under /public, e.g. "/frames/bedroom" */
   src: string;
+  /** Lighter set of the same frames for phones (max-width 767px) */
+  mobileSrc?: string;
   count: number;
   progress: MotionValue<number>;
+  /** Fetch nothing until the canvas comes within reach of the viewport */
+  lazy?: boolean;
   className?: string;
   onReady?: () => void;
 };
+
+const PHONE = "(max-width: 767px)";
 
 const frameUrl = (src: string, i: number) =>
   `${src}/f_${String(i + 1).padStart(4, "0")}.webp`;
@@ -25,8 +31,10 @@ const MAX_DPR = 1.5;
 
 export function FrameSequence({
   src,
+  mobileSrc,
   count,
   progress,
+  lazy = false,
   className,
   onReady,
 }: Props) {
@@ -152,10 +160,12 @@ export function FrameSequence({
     let cancelled = false;
     blobs.current = new Array(count).fill(null);
     bitmaps.current = new Array(count).fill(null);
+    const folder =
+      mobileSrc && window.matchMedia(PHONE).matches ? mobileSrc : src;
 
     const load = async (i: number) => {
       try {
-        const res = await fetch(frameUrl(src, i));
+        const res = await fetch(frameUrl(folder, i));
         if (!res.ok || cancelled) return;
         blobs.current[i] = await res.blob();
         if (cancelled) return;
@@ -172,25 +182,57 @@ export function FrameSequence({
       }
     };
 
-    (async () => {
-      await load(0);
-      // Frames right after the start first, then a coarse pass over the whole path, then the gaps
-      const queue: number[] = [];
-      for (let i = 1; i <= WINDOW && i < count; i++) queue.push(i);
-      for (const step of [8, 4, 2, 1])
-        for (let i = 0; i < count; i += step)
-          if (!queue.includes(i) && i !== 0) queue.push(i);
-      // A few requests in flight at a time keeps the near frames ahead of the far ones
-      const workers = Array.from({ length: 6 }, async () => {
-        while (queue.length && !cancelled) await load(queue.shift()!);
+    // A few requests in flight at a time keeps the near frames ahead of the far ones
+    const drain = (queue: number[]) =>
+      Promise.all(
+        Array.from({ length: 6 }, async () => {
+          while (queue.length && !cancelled) await load(queue.shift()!);
+        }),
+      );
+    // The far frames wait for the page itself to finish loading, so they never compete with it
+    const pageLoaded = () =>
+      new Promise<void>((resolve) => {
+        const idle = () =>
+          "requestIdleCallback" in window
+            ? requestIdleCallback(() => resolve(), { timeout: 2000 })
+            : setTimeout(resolve, 200);
+        if (document.readyState === "complete") idle();
+        else window.addEventListener("load", idle, { once: true });
       });
-      await Promise.all(workers);
-    })();
+
+    const run = async () => {
+      // Only the opening frame competes with the page; the rest follows once it has loaded
+      await load(0);
+      await pageLoaded();
+      // Frames right after the start first, then a coarse pass over the whole path, then the gaps
+      const near: number[] = [];
+      for (let i = 1; i <= WINDOW && i < count; i++) near.push(i);
+      await drain(near);
+      const far: number[] = [];
+      for (const step of [8, 4, 2, 1])
+        for (let i = WINDOW + 1; i < count; i += step)
+          if (!far.includes(i)) far.push(i);
+      await drain(far);
+    };
+
+    let observer: IntersectionObserver | undefined;
+    if (lazy && canvas.current) {
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) return;
+          observer?.disconnect();
+          run();
+        },
+        { rootMargin: "150% 0px" },
+      );
+      observer.observe(canvas.current);
+    } else run();
     return () => {
       cancelled = true;
+      observer?.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [src, count]);
+  }, [src, mobileSrc, count, lazy]);
 
   // Lenis already smooths the scroll position; reading it directly keeps the camera locked to
   // the page with no extra lag.

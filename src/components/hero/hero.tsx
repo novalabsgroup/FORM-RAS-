@@ -14,10 +14,13 @@ import { cn } from "@/lib/utils";
 
 import { FrameSequence } from "./frame-sequence";
 
-// Pre-rendered Cycles camera path (render/bedroom.py --animate 180 --samples 160)
-const BEDROOM = { src: "/frames/bedroom", count: 180 };
-
-const ease = [0.16, 1, 0.3, 1] as const;
+// Pre-rendered Cycles camera path (render/bedroom.py --animate 180 --samples 160). Phones get
+// bedroom-m: the centre 680 px of each frame at full height, which is all a portrait screen shows.
+const BEDROOM = {
+  src: "/frames/bedroom",
+  mobileSrc: "/frames/bedroom-m",
+  count: 180,
+};
 
 function Line({
   children,
@@ -28,14 +31,12 @@ function Line({
 }) {
   return (
     <span className="-mb-[0.12em] block overflow-hidden pb-[0.16em]">
-      <motion.span
-        className="block"
-        initial={{ y: "105%" }}
-        animate={{ y: 0 }}
-        transition={{ duration: 1.2, delay, ease }}
+      <span
+        className="animate-rise-in block"
+        style={{ animationDelay: `${delay}s` }}
       >
         {children}
-      </motion.span>
+      </span>
     </span>
   );
 }
@@ -99,6 +100,7 @@ export function Hero() {
         >
           <FrameSequence
             src={BEDROOM.src}
+            mobileSrc={BEDROOM.mobileSrc}
             count={BEDROOM.count}
             progress={scrollYProgress}
             onReady={() => setReady(true)}
@@ -125,28 +127,24 @@ export function Hero() {
               }}
             >
               <h1 className="font-display max-w-4xl text-[2.7rem] leading-[1.02] font-light tracking-tight text-[#f6ead9] sm:text-6xl lg:text-7xl xl:text-[5.25rem]">
-                <Line delay={0.35}>Ölçünüze göre mobilya,</Line>
-                <Line delay={0.48}>
+                <Line delay={0.1}>Ölçünüze göre mobilya,</Line>
+                <Line delay={0.2}>
                   <span className="text-oak font-normal">
                     kendi atölyemizden.
                   </span>
                 </Line>
               </h1>
               <div className="mt-7 flex flex-col gap-7 md:flex-row md:items-end md:justify-between md:gap-10">
-                <motion.p
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 1, delay: 0.75, ease }}
-                  className="max-w-md text-base leading-relaxed text-[#e9dccb]/85 md:text-lg"
+                <p
+                  style={{ animationDelay: "0.4s" }}
+                  className="animate-fade-up max-w-md text-base leading-relaxed text-[#e9dccb]/85 md:text-lg"
                 >
                   Yatak odası, mutfak, ofis ve tüm ev mobilyalarını tasarlıyor,
                   üretiyor ve yerinde monte ediyoruz.
-                </motion.p>
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 1, delay: 0.9, ease }}
-                  className="flex shrink-0 flex-wrap items-center gap-3"
+                </p>
+                <div
+                  style={{ animationDelay: "0.5s" }}
+                  className="animate-fade-up flex shrink-0 flex-wrap items-center gap-3"
                 >
                   <ButtonLink
                     href="#iletisim"
@@ -161,7 +159,7 @@ export function Hero() {
                   >
                     Hizmetler
                   </ButtonLink>
-                </motion.div>
+                </div>
               </div>
             </motion.div>
 

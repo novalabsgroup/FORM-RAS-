@@ -182,8 +182,11 @@ function Card({
                   >
                     <FrameSequence
                       src={service.sequence.src}
+                      // 640 px copies of the frames (public/frames/<name>-m) for phones
+                      mobileSrc={`${service.sequence.src}-m`}
                       count={service.sequence.count}
                       progress={orbit}
+                      lazy
                       onReady={() => setSequenceReady(true)}
                     />
                   </div>

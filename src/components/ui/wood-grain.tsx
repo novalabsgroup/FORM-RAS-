@@ -1,7 +1,9 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 // Real material photos (Poly Haven / ambientCG, CC0) instead of an SVG turbulence filter:
-// a static background costs nothing to repaint while cards scale on scroll.
+// a static image costs nothing to repaint while cards scale on scroll. Loaded lazily, so the
+// panels further down the page never compete with the first screen.
 const tones = {
   oak: "/textures/oak.webp",
   walnut: "/textures/walnut.webp",
@@ -23,13 +25,20 @@ export function WoodGrain({
   return (
     <div
       aria-hidden
-      className={cn("absolute inset-0 bg-cover", className)}
-      style={{
-        backgroundImage: `url(${tones[tone]})`,
-        backgroundPosition: `${(seed * 37) % 100}% ${(seed * 61) % 100}%`,
-        // Veneer grain runs vertically in the source; turn it for horizontal panels
-        ...(vertical ? {} : { transform: "rotate(90deg) scale(1.8)" }),
-      }}
-    />
+      className={cn("absolute inset-0", className)}
+      // Veneer grain runs vertically in the source; turn it for horizontal panels
+      style={vertical ? undefined : { transform: "rotate(90deg) scale(1.8)" }}
+    >
+      <Image
+        src={tones[tone]}
+        alt=""
+        fill
+        sizes="(min-width: 768px) 50vw, 100vw"
+        className="object-cover"
+        style={{
+          objectPosition: `${(seed * 37) % 100}% ${(seed * 61) % 100}%`,
+        }}
+      />
+    </div>
   );
 }
