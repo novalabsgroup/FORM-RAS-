@@ -22,8 +22,9 @@
   --line: rgb(117 82 52 / 0.16);
   --on-accent: #fdfaf6;
 
+  /* The mobile menu opens under the header so its close button stays reachable */
+  --z-menu: 35;
   --z-header: 40;
-  --z-menu: 45;
 }
 
 @media (prefers-color-scheme: dark) {

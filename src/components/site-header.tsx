@@ -7,6 +7,7 @@ import {
   useMotionValueEvent,
   useScroll,
 } from "motion/react";
+import { useLenis } from "lenis/react";
 import { useEffect, useState } from "react";
 import { Wordmark } from "@/components/brand/wordmark";
 import { ButtonLink } from "@/components/ui/button";
@@ -18,6 +19,7 @@ export function SiteHeader() {
   const [hidden, setHidden] = useState(false);
   const [solid, setSolid] = useState(false);
   const [open, setOpen] = useState(false);
+  const lenis = useLenis();
 
   useMotionValueEvent(scrollY, "change", (y) => {
     const prev = scrollY.getPrevious() ?? 0;
@@ -27,15 +29,23 @@ export function SiteHeader() {
 
   useEffect(() => {
     if (!open) return;
+    // Freeze the page behind the open menu
+    const root = document.documentElement;
+    lenis?.stop();
+    root.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      root.style.overflow = "";
+      lenis?.start();
+    };
+  }, [open, lenis]);
 
   return (
     <>
       <motion.header
-        animate={{ y: hidden ? "-110%" : 0 }}
+        animate={{ y: hidden && !open ? "-110%" : 0 }}
         transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         className="fixed inset-x-0 top-0 z-[var(--z-header)]"
       >
