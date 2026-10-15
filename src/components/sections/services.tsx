@@ -113,128 +113,128 @@ function Card({
   index,
   total,
   progress,
-  approach,
   container,
 }: {
   service: Service;
   index: number;
   total: number;
   progress: MotionValue<number>;
-  approach: MotionValue<number>;
   container: RefObject<HTMLDivElement | null>;
 }) {
   const [sequenceReady, setSequenceReady] = useState(false);
-  // The camera move runs from the moment the card rises into view until the next card covers it.
-  // approach is 0 when the stack's top enters the viewport and 1 when its end leaves.
-  const orbit = useTransform(approach, (v) => {
-    const H = container.current?.offsetHeight ?? 1;
-    const vh = typeof window === "undefined" ? 1 : window.innerHeight;
-    const at = (p: number) => (vh + p * (H - vh)) / H;
-    const start = index === 0 ? 0 : at(index / total) - 0.12;
-    const end = at((index + 1) / total);
-    return Math.min(1, Math.max(0, (v - start) / (end - start)));
+  // The card stays pinned while the scroll runs through its hold spacer: the camera move plays
+  // from start to finish there, and the next card only starts rising once it has ended.
+  const hold = useRef<HTMLDivElement>(null);
+  const { scrollYProgress: orbit } = useScroll({
+    target: hold,
+    offset: ["start end", "end end"],
   });
-  // Each card shrinks slightly as the next one slides over it
-  const scale = useTransform(
-    progress,
-    [index / total, 1],
-    [1, 1 - (total - index - 1) * 0.04],
-  );
-  const dim = useTransform(
-    progress,
-    [index / total, 1],
-    [0, (total - index - 1) * 0.12],
-  );
+  // Once the next card starts rising, this one shrinks and dims under the rest of the stack.
+  // Progress (0..1 over the pinned stack) at which that happens, from the hold's layout.
+  const covered = (v: number) => {
+    const el = hold.current;
+    const H = container.current?.offsetHeight ?? 0;
+    const vh = typeof window === "undefined" ? 0 : window.innerHeight;
+    if (!el || H <= vh) return 0;
+    const start = (el.offsetTop + el.offsetHeight - vh) / (H - vh);
+    return start >= 1 ? 0 : Math.min(1, Math.max(0, (v - start) / (1 - start)));
+  };
+  const behind = total - index - 1;
+  const scale = useTransform(progress, (v) => 1 - covered(v) * behind * 0.04);
+  const dim = useTransform(progress, (v) => covered(v) * behind * 0.12);
   const Icon = service.icon;
 
   return (
-    <div className="sticky top-24 flex h-[78svh] items-start md:top-28 md:h-[74vh]">
-      <motion.article
-        style={{ scale, top: `calc(${index} * 18px)` }}
-        className="bg-surface ring-line relative grid h-full w-full origin-top overflow-hidden rounded-3xl shadow-[0_30px_60px_-30px_rgb(51_36_26/0.35)] ring-1 md:grid-cols-[1.05fr_1fr]"
-      >
-        <div
-          className={cn(
-            "group relative overflow-hidden md:h-full",
-            service.image ? "h-64 sm:h-80" : "h-44",
-          )}
+    <>
+      <div className="sticky top-24 flex h-[78svh] items-start md:top-28 md:h-[74vh]">
+        <motion.article
+          style={{ scale, top: `calc(${index} * 18px)` }}
+          className="bg-surface ring-line relative grid h-full w-full origin-top overflow-hidden rounded-3xl shadow-[0_30px_60px_-30px_rgb(51_36_26/0.35)] ring-1 md:grid-cols-[1.05fr_1fr]"
         >
-          {service.image ? (
-            // Settles from a slight zoom as the card comes into view, then breathes on hover
-            <motion.div
-              className="absolute inset-0"
-              initial={{ scale: 1.12 }}
-              whileInView={{ scale: 1 }}
-              viewport={{ once: true, amount: 0.3 }}
-              transition={{ duration: 1.8, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <Image
-                src={service.image.src}
-                alt={service.image.alt}
-                fill
-                sizes="(min-width: 768px) 50vw, 100vw"
-                className="ease-out-expo object-cover transition-transform duration-[1.6s] group-hover:scale-[1.04]"
-              />
-              {service.sequence && (
-                <div
-                  className={cn(
-                    "ease-out-expo absolute inset-0 transition-[opacity,transform] duration-[1.6s] group-hover:scale-[1.04]",
-                    sequenceReady ? "opacity-100" : "opacity-0",
-                  )}
-                >
-                  <FrameSequence
-                    src={service.sequence.src}
-                    count={service.sequence.count}
-                    progress={orbit}
-                    onReady={() => setSequenceReady(true)}
+          <div
+            className={cn(
+              "group relative overflow-hidden md:h-full",
+              service.image ? "h-64 sm:h-80" : "h-44",
+            )}
+          >
+            {service.image ? (
+              // Settles from a slight zoom as the card comes into view, then breathes on hover
+              <motion.div
+                className="absolute inset-0"
+                initial={{ scale: 1.12 }}
+                whileInView={{ scale: 1 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 1.8, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <Image
+                  src={service.image.src}
+                  alt={service.image.alt}
+                  fill
+                  sizes="(min-width: 768px) 50vw, 100vw"
+                  className="ease-out-expo object-cover transition-transform duration-[1.6s] group-hover:scale-[1.04]"
+                />
+                {service.sequence && (
+                  <div
+                    className={cn(
+                      "ease-out-expo absolute inset-0 transition-[opacity,transform] duration-[1.6s] group-hover:scale-[1.04]",
+                      sequenceReady ? "opacity-100" : "opacity-0",
+                    )}
+                  >
+                    <FrameSequence
+                      src={service.sequence.src}
+                      count={service.sequence.count}
+                      progress={orbit}
+                      onReady={() => setSequenceReady(true)}
+                    />
+                  </div>
+                )}
+              </motion.div>
+            ) : (
+              <>
+                <WoodGrain tone={service.tone} seed={service.seed} />
+                <div className="absolute inset-0 grid place-items-center">
+                  <Icon
+                    aria-hidden
+                    strokeWidth={0.75}
+                    className={
+                      service.tone === "cream"
+                        ? "text-walnut/80 size-24 md:size-44"
+                        : "text-cream/85 size-24 md:size-44"
+                    }
                   />
                 </div>
-              )}
-            </motion.div>
-          ) : (
-            <>
-              <WoodGrain tone={service.tone} seed={service.seed} />
-              <div className="absolute inset-0 grid place-items-center">
-                <Icon
-                  aria-hidden
-                  strokeWidth={0.75}
-                  className={
-                    service.tone === "cream"
-                      ? "text-walnut/80 size-24 md:size-44"
-                      : "text-cream/85 size-24 md:size-44"
-                  }
-                />
-              </div>
-            </>
-          )}
-        </div>
-        <div className="flex flex-col justify-between gap-6 p-7 md:p-12">
-          <div>
-            <h3 className="font-display text-ink text-3xl font-light tracking-tight md:text-5xl">
-              {service.title}
-            </h3>
-            <p className="text-ink-soft mt-4 max-w-md text-base leading-relaxed md:text-lg">
-              {service.body}
-            </p>
+              </>
+            )}
           </div>
-          <ul className="flex flex-wrap gap-2">
-            {service.items.map((item) => (
-              <li
-                key={item}
-                className="bg-bg/70 text-ink-soft ring-line rounded-full px-4 py-2 text-sm ring-1"
-              >
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <motion.div
-          aria-hidden
-          style={{ opacity: dim }}
-          className="pointer-events-none absolute inset-0 bg-[#15100c]"
-        />
-      </motion.article>
-    </div>
+          <div className="flex flex-col justify-between gap-6 p-7 md:p-12">
+            <div>
+              <h3 className="font-display text-ink text-3xl font-light tracking-tight md:text-5xl">
+                {service.title}
+              </h3>
+              <p className="text-ink-soft mt-4 max-w-md text-base leading-relaxed md:text-lg">
+                {service.body}
+              </p>
+            </div>
+            <ul className="flex flex-wrap gap-2">
+              {service.items.map((item) => (
+                <li
+                  key={item}
+                  className="bg-bg/70 text-ink-soft ring-line rounded-full px-4 py-2 text-sm ring-1"
+                >
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <motion.div
+            aria-hidden
+            style={{ opacity: dim }}
+            className="pointer-events-none absolute inset-0 bg-[#15100c]"
+          />
+        </motion.article>
+      </div>
+      <div ref={hold} aria-hidden className="h-[80svh] md:h-[100vh]" />
+    </>
   );
 }
 
@@ -243,10 +243,6 @@ export function Services() {
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start start", "end end"],
-  });
-  const { scrollYProgress: approach } = useScroll({
-    target: ref,
-    offset: ["start end", "end end"],
   });
 
   return (
@@ -263,7 +259,7 @@ export function Services() {
           çiziyor ve üretiyoruz.
         </p>
       </div>
-      <div ref={ref} className="pb-[8vh]">
+      <div ref={ref} className="relative">
         {services.map((service, i) => (
           <Card
             key={service.title}
@@ -271,7 +267,6 @@ export function Services() {
             index={i}
             total={services.length}
             progress={scrollYProgress}
-            approach={approach}
             container={ref}
           />
         ))}
