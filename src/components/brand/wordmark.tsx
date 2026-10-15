@@ -1,27 +1,27 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-// Text version of the logo lockup until the vector logo file is added.
-export function Wordmark({ className }: { className?: string }) {
+// Logo lockup (wood-grain mark + FORMIRAS), trimmed from public/logo.png. Height drives the size.
+export function Wordmark({
+  className,
+  priority,
+  sizes = "160px",
+}: {
+  className?: string;
+  priority?: boolean;
+  /** Rendered width, so the optimizer picks a small file */
+  sizes?: string;
+}) {
   return (
-    <span
-      className={cn(
-        "inline-flex flex-col items-center leading-none",
-        className,
-      )}
-    >
-      <span className="sr-only">Miras Form Mobilya</span>
-      <span
-        aria-hidden
-        className="font-display text-walnut text-[1.35rem] font-light tracking-[0.42em]"
-      >
-        MIRΛS
-      </span>
-      <span
-        aria-hidden
-        className="font-display text-ink-soft mt-1 mr-[-0.55em] text-[0.5rem] font-medium tracking-[0.55em]"
-      >
-        FORM MOBİLYA
-      </span>
-    </span>
+    <Image
+      src="/brand/formiras.png"
+      alt="Formiras, Miras Form Mobilya"
+      width={1822}
+      height={500}
+      priority={priority}
+      sizes={sizes}
+      className={cn("h-9 w-auto select-none", className)}
+      draggable={false}
+    />
   );
 }

@@ -49,9 +49,16 @@ export function SiteHeader() {
           <a
             href="#"
             aria-label="Miras Form Mobilya, ana sayfa"
-            className="-ml-1"
+            className="shrink-0"
           >
-            <Wordmark />
+            {/* Settles a touch smaller once the bar turns into the solid pill */}
+            <Wordmark
+              priority
+              className={cn(
+                "ease-out-expo h-8 origin-left transition-transform duration-500 md:h-10",
+                solid && "scale-[0.88]",
+              )}
+            />
           </a>
           <nav
             className="hidden items-center gap-9 lg:flex"
