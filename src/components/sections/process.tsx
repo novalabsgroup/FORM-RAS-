@@ -7,7 +7,7 @@ import {
   Truck,
   type LucideIcon,
 } from "lucide-react";
-import { motion, useScroll, useSpring, useTransform } from "motion/react";
+import { motion, useScroll, useTransform } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { WoodGrain } from "@/components/ui/wood-grain";
 
@@ -82,7 +82,6 @@ export function Process() {
     offset: ["start start", "end end"],
   });
   const x = useTransform(scrollYProgress, [0.05, 0.95], [0, -distance]);
-  const smoothX = useSpring(x, { stiffness: 120, damping: 30, mass: 0.4 });
   const bar = useTransform(scrollYProgress, [0.05, 0.95], [0, 1]);
 
   return (
@@ -95,7 +94,7 @@ export function Process() {
       <div className="sticky top-0 hidden h-svh flex-col justify-center overflow-hidden md:flex">
         <motion.ol
           ref={track}
-          style={{ x: smoothX }}
+          style={{ x }}
           className="flex items-stretch gap-6 pr-10 pl-10"
         >
           <li className="relative flex w-[min(40vw,560px)] shrink-0 flex-col justify-end overflow-hidden rounded-3xl p-10">

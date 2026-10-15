@@ -1,6 +1,6 @@
 "use client";
 
-import { useMotionValueEvent, useSpring, type MotionValue } from "motion/react";
+import { useMotionValueEvent, type MotionValue } from "motion/react";
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +41,7 @@ export function FrameSequence({
 
   const draw = (index: number) => {
     const el = canvas.current;
-    const ctx = el?.getContext("2d");
+    const ctx = el?.getContext("2d", { alpha: false });
     if (!el || !ctx || !el.width) return;
     // Exact frame, or the nearest decoded one; otherwise keep what's on screen
     for (let d = 0; d <= 8; d++) {
@@ -192,15 +192,9 @@ export function FrameSequence({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src, count]);
 
-  // A light spring on top of Lenis: quick flicks still pass through every frame, but the
-  // camera keeps up with the finger instead of trailing behind it.
-  const eased = useSpring(progress, {
-    stiffness: 220,
-    damping: 32,
-    mass: 0.35,
-  });
-
-  useMotionValueEvent(eased, "change", (p) => {
+  // Lenis already smooths the scroll position; reading it directly keeps the camera locked to
+  // the page with no extra lag.
+  useMotionValueEvent(progress, "change", (p) => {
     const index = Math.min(count - 1, Math.max(0, Math.round(p * (count - 1))));
     if (index === current.current) return;
     current.current = index;
