@@ -18,7 +18,7 @@ export function SiteFooter() {
     <footer className="bg-surface overflow-hidden">
       <div className="mx-auto grid max-w-7xl gap-12 px-5 pt-16 md:grid-cols-[1.2fr_1fr_1.3fr] md:px-10 md:pt-20">
         <div className="flex flex-col items-start gap-5">
-          <Wordmark className="h-12 md:h-14" sizes="220px" />
+          <Wordmark className="text-[52px] md:text-[64px]" sizes="240px" />
           <p className="font-display text-ink-soft text-sm tracking-[0.2em]">
             TASARIM · ÜRETİM · RESTORASYON
           </p>
