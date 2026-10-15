@@ -56,7 +56,8 @@ c.use_adaptive_sampling = True
 c.adaptive_threshold = 0.012
 c.use_denoising = True
 c.denoiser = "OPTIX"
-scene.render.use_persistent_data = True
+# Keeping the scene on the GPU between frames is faster, but heavy files (10M+ triangles) run out of memory
+scene.render.use_persistent_data = opt.get("--persistent", "1") == "1"
 ratio = scene.render.resolution_y / scene.render.resolution_x
 scene.render.resolution_x = size
 scene.render.resolution_y = round(size * ratio)

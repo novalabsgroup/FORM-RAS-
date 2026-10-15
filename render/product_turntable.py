@@ -36,6 +36,7 @@ roots = {o.parent if o.parent else o for o in roots}
 pivot = bpy.data.objects.new("TurntablePivot", None)
 scene.collection.objects.link(pivot)
 pivot.location = (center.x, center.y, lo.z)
+bpy.context.view_layer.update()  # evaluate the pivot before re-parenting against it
 for r in roots:
     world = r.matrix_world.copy()
     r.parent = pivot

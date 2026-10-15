@@ -38,6 +38,14 @@ const models = [
   "potted_plant_02",
   "decorative_book_set_01",
   "brass_vase_01",
+  "modern_arm_chair_01",
+  "dining_chair_02",
+  "modern_ceiling_lamp_01",
+  "potted_plant_01",
+  "book_encyclopedia_set_01",
+  "ceramic_vase_02",
+  "ceramic_vase_04",
+  "wooden_bowl_01",
 ];
 
 const hdris = ["belfast_sunset_puresky", "lakeside"];

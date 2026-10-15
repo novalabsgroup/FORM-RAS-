@@ -80,6 +80,12 @@ const services: Service[] = [
     icon: BriefcaseBusiness,
     tone: "cream",
     seed: 19,
+    // Designed and filmed by render/ofis.py
+    image: {
+      src: "/images/services/ofis.webp",
+      alt: "Ceviz kitaplık duvarı, traverten ayaklı ceviz çalışma masası ve deri yönetici koltuğuyla ev ofisi",
+    },
+    sequence: { src: "/frames/ofis", count: 90 },
   },
   {
     title: "Salon ve Yemek Odası",
@@ -93,6 +99,12 @@ const services: Service[] = [
     icon: Sofa,
     tone: "oak",
     seed: 27,
+    // Designed and filmed by render/salon.py
+    image: {
+      src: "/images/services/salon.webp",
+      alt: "Traverten TV duvarı, oluklu ceviz konsol ve bukle kanepeden ceviz yemek masasına uzanan salon",
+    },
+    sequence: { src: "/frames/salon", count: 90 },
   },
 ];
 
