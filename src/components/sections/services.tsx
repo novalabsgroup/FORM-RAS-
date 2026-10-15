@@ -66,6 +66,12 @@ const services: Service[] = [
     icon: CookingPot,
     tone: "walnut",
     seed: 11,
+    // Client's kitchen (kitchen003.blend) staged and filmed by render/user_kitchen.py
+    image: {
+      src: "/images/services/mutfak.webp",
+      alt: "Siyah mermer tezgah arası, cam vitrin dolap, silindir davlumbaz ve çıtalı boy dolaplarıyla modern mutfak",
+    },
+    sequence: { src: "/frames/mutfak", count: 90 },
   },
   {
     title: "Ofis",
